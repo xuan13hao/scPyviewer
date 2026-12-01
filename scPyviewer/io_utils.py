@@ -201,6 +201,36 @@ def category_colors(adata, field: str) -> dict[str, str] | None:
     return None
 
 
+def selection_enrichment(adata, sel_idx, top_n: int = 15,
+                         layer: str = "lognorm") -> pd.DataFrame:
+    """Rank genes enriched in a selected set of cells (mean vs. overall mean).
+
+    A fast "what marks these cells?" for a lasso / box selection — the
+    interactive select → differential-expression workflow. Reads only the
+    selected rows for the selection mean; the overall mean is computed once over
+    the matrix (cheap for in-memory objects; prefer a subsampled object for very
+    large backed data). Applies ``log1p`` when ``X`` holds raw counts.
+    """
+    sel_idx = np.asarray(sel_idx)
+    mat = (adata.X if getattr(adata, "isbacked", False)
+           else (adata.layers[layer] if layer in adata.layers else adata.X))
+    Xsel = mat[sel_idx]
+    sel_mean = (np.asarray(Xsel.mean(axis=0)).ravel() if sp.issparse(Xsel)
+                else np.asarray(Xsel, dtype=float).mean(axis=0))
+    all_mean = (np.asarray(mat.mean(axis=0)).ravel() if sp.issparse(mat)
+                else np.asarray(mat, dtype=float).mean(axis=0))
+    if adata.uns.get("scPyviewer", {}).get("x_is_raw"):
+        sel_mean, all_mean = np.log1p(sel_mean), np.log1p(all_mean)
+    delta = sel_mean - all_mean
+    order = np.argsort(delta)[::-1][:top_n]
+    return pd.DataFrame({
+        "gene": np.asarray(adata.var_names)[order].astype(str),
+        "selection_mean": np.round(sel_mean[order], 3),
+        "overall_mean": np.round(all_mean[order], 3),
+        "delta": np.round(delta[order], 3),
+    })
+
+
 def markers_df(adata) -> pd.DataFrame | None:
     """Return the tidy marker/DE table, or None if absent."""
     if "scPyviewer_markers" in adata.uns:

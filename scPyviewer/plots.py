@@ -36,13 +36,14 @@ def embedding_scatter(adata, embedding: str, color_field: str | None = None,
         xy = xy[idx]
 
     df = pd.DataFrame({"x": xy[:, 0], "y": xy[:, 1]})
+    df["_cell"] = idx          # original cell indices, for selection round-trips
     lab = {"x": f"{embedding.replace('X_', '').upper()} 1",
            "y": f"{embedding.replace('X_', '').upper()} 2"}
 
     if gene:
         df["expr"] = io.gene_vector(adata, gene, layer)[idx]
         fig = px.scatter(df, x="x", y="y", color="expr", render_mode="webgl",
-                         color_continuous_scale=_CONTINUOUS, labels=lab,
+                         color_continuous_scale=_CONTINUOUS, labels=lab, custom_data=["_cell"],
                          title=title or f"{gene} ({embedding.replace('X_', '').upper()})")
         fig.update_coloraxes(colorbar_title="expr")
     elif color_field:
@@ -52,18 +53,19 @@ def embedding_scatter(adata, embedding: str, color_field: str | None = None,
             df["c"] = np.asarray(vals).astype(str)
             cmap = io.category_colors(adata, color_field)
             fig = px.scatter(df, x="x", y="y", color="c", labels=lab, render_mode="webgl",
-                             color_discrete_map=cmap,
+                             color_discrete_map=cmap, custom_data=["_cell"],
                              category_orders={"c": sorted(df["c"].unique())},
                              title=title or f"{color_field} ({embedding.replace('X_', '').upper()})")
             fig.update_layout(legend_title_text=color_field)
         else:
             df["c"] = np.asarray(vals, dtype=float)
             fig = px.scatter(df, x="x", y="y", color="c", render_mode="webgl",
-                             color_continuous_scale=_CONTINUOUS, labels=lab,
+                             color_continuous_scale=_CONTINUOUS, labels=lab, custom_data=["_cell"],
                              title=title or f"{color_field} ({embedding.replace('X_', '').upper()})")
             fig.update_coloraxes(colorbar_title=color_field)
     else:
-        fig = px.scatter(df, x="x", y="y", labels=lab, title=title, render_mode="webgl")
+        fig = px.scatter(df, x="x", y="y", labels=lab, title=title, render_mode="webgl",
+                         custom_data=["_cell"])
         fig.update_traces(marker_color="lightgrey")
 
     fig.update_traces(marker=_POINT)

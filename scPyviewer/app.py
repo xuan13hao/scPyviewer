@@ -137,7 +137,36 @@ with tab_emb:
             if hits:
                 gene = st.selectbox("Matches", hits, key="emb_gene_hit")
         fig = plots.embedding_scatter(view, emb, gene=gene, max_points=MAX_SCATTER)
-    st.plotly_chart(fig, width='stretch')
+
+    # Interactive select -> differential expression (the cellxgene-style workflow):
+    # lasso/box-select cells on the embedding and see what marks them.
+    sel_event = st.plotly_chart(fig, width='stretch', key="emb_plot",
+                                on_select="rerun", selection_mode=("box", "lasso"))
+    try:
+        pts = sel_event["selection"]["points"]
+    except Exception:
+        pts = []
+    sel_cells = sorted({int(p["customdata"][0]) for p in pts if p.get("customdata")})
+    if sel_cells:
+        st.markdown(f"**{len(sel_cells):,} cells selected**")
+        s1, s2 = st.columns(2)
+        with s1:
+            st.caption(f"{group_key} composition of selection")
+            comp = view.obs[group_key].astype(str).iloc[sel_cells].value_counts().head(15)
+            st.bar_chart(comp)
+        with s2:
+            st.caption("Genes enriched in selection (mean vs. overall)")
+            if getattr(view, "isbacked", False):
+                st.info("Enrichment is disabled for disk-backed objects — "
+                        "prepare a subsample (`scpyviewer-prepare --subsample`).")
+            else:
+                st.dataframe(
+                    io.selection_enrichment(view, sel_cells, top_n=15)[
+                        ["gene", "delta", "selection_mean"]],
+                    hide_index=True, width='stretch')
+    else:
+        st.caption("Tip: use the **lasso** or **box-select** tool on the plot to "
+                   "select cells and see their composition and enriched genes.")
 
 # ============================================================ 2. EXPRESSION
 with tab_expr:

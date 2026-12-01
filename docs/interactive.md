@@ -6,8 +6,11 @@ The app isn't just static plots — these run **in your browser, right here**.
 
 The viewer below runs entirely client-side via
 [stlite](https://github.com/whitphx/stlite) (Streamlit compiled to
-WebAssembly). Pick a metadata column or a gene in the sidebar and the embedding
-recolours live — the same experience as the full app, on a 3,200-cell
+WebAssembly). Pick a metadata column or a gene in the sidebar to recolour the
+embedding, and — the key interactive workflow — **lasso or box-select cells to
+see what marks them**: the sidebar shows the selection's cell-type composition
+and the genes enriched in it (the select → differential-expression loop that
+defines tools like cellxgene, here with no server). All on a 3,200-cell
 chicken-heart subset.
 
 ```{raw} html
