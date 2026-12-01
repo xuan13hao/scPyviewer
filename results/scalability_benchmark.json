@@ -1,0 +1,32 @@
+{
+  "meta": {
+    "metric": "server-side Plotly figure build, best of 3; scatter capped at MAX_SCATTER=200000",
+    "memory": "peak process RSS via getrusage",
+    "genes": 1000,
+    "machine": "8GB laptop",
+    "data": "synthetic"
+  },
+  "scalability": [
+    {
+      "n_cells": 10000,
+      "six_view_total_sec": 0.268,
+      "peak_rss_mb": 715.7
+    },
+    {
+      "n_cells": 100000,
+      "six_view_total_sec": 0.484,
+      "peak_rss_mb": 1597.2
+    },
+    {
+      "n_cells": 500000,
+      "six_view_total_sec": 1.268,
+      "peak_rss_mb": 5476.8
+    },
+    {
+      "n_cells": 1000000,
+      "six_view_total_sec": null,
+      "peak_rss_mb": null,
+      "note": "OOM in-memory on 8GB; use --subsample"
+    }
+  ]
+}

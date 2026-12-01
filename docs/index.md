@@ -23,6 +23,12 @@ pip install 'scPyviewer[all]'   # + viewer, clustering, xlsx export
 ::::{grid} 2
 :gutter: 3
 
+:::{grid-item-card} ▶️ Live demo
+:link: interactive
+:link-type: doc
+Try the viewer **in your browser** — no install — plus zoomable interactive figures.
+:::
+
 :::{grid-item-card} 🚀 Get started
 :link: installation
 :link-type: doc
@@ -107,6 +113,7 @@ colour-blind-safe `"okabe-ito"` default.
 :hidden:
 :maxdepth: 2
 
+interactive
 installation
 tutorial
 styling

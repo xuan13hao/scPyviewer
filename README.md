@@ -47,25 +47,41 @@ Publication figure types beyond the scanpy defaults — grouped comparison bars,
 
 ---
 
-## Highlights
+## Where scPyviewer fits
 
-| | scPyviewer | ShinyCell | ScRDAVis | sCIRCLE/scViewer |
-|---|:---:|:---:|:---:|:---:|
-| Embedding plot (UMAP/PCA/t-SNE) | ✓ | ✓ | ✓ | ✓ |
-| Single/multi-gene expression overlay | ✓ | ✓ | ✓ | Partial |
-| Violin/box plot grouped by metadata | ✓ | ✓ | ✓ | Partial |
-| Marker gene / DE table browsing | ✓ | Partial | ✓ | ✗ |
-| **Cross-dataset / cross-species comparison** | **✓** | ✗ | ✗ | ✗ |
-| No-code shareable deployment | ✓ | ✓ | ✓ | ✓ |
-| **Native Python/AnnData input (no Seurat conversion)** | **✓** | ✗ | ✗ | ✗ |
+Several excellent interactive viewers already read AnnData natively and need no Seurat. scPyviewer is **not** the first no-code AnnData browser — rather, it complements these tools with a publication-quality plotting **API**, a **cross-dataset comparison** module, an agent-facing **MCP server**, and a low-memory subsample path. Honest feature comparison:
 
-**Performance on the chicken-heart atlas (22,315 cells × 10,031 genes):**
+| | scPyviewer | [cellxgene](https://github.com/chanzuckerberg/cellxgene) | [cellxgene VIP](https://github.com/interactivereport/cellxgene_VIP) | [Cirrocumulus](https://cirrocumulus.readthedocs.io/) | [Vitessce](http://vitessce.io/) | [ShinyCell2](https://github.com/the-ouyang-lab/ShinyCell2) |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Native AnnData (`.h5ad`) input | ✓ | ✓ | ✓ | ✓ | ✓ | via reticulate |
+| Embedding / gene-expression browsing | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Violin / dot plot / heatmap | ✓ | ✗ | ✓ | ✓ | Partial | ✓ |
+| Marker / DE browsing | ✓ | on-the-fly | ✓ | ✓ | ✗ | ✓ |
+| Composition bars | ✓ | ✗ | ✓ | ✓ | ✗ | ✓ |
+| No-code / shareable deployment | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Spatial / multi-omics | ✗ | ✗ | Partial | Partial | **✓** | ✓ |
+| **Cross-dataset comparison** | **✓** | ✗ | ✗ | ✗ | ✗ | ✗ |
+| **Publication plotting API** (Matplotlib figs + pandas tables) | **✓** | ✗ | export | ✗ | ✗ | ✗ |
+| **Agent access via MCP server** | **✓** | ✗ | ✗ | ✗ | ✗ | ✗ |
 
-- All six core views render in **< 0.25 s** (best-of-three), peak memory **661 MB**
-- **2.1× faster** total render than the R/Seurat substrate (1.4 s vs. 3.0 s)
-- **0.6× peak memory** vs. Seurat (661 MB vs. 1,076 MB)
-- **5.6× faster load** from `.h5ad` than from Seurat `.rds` (0.6 s vs. 3.5 s)
-- Scales to **313K cells / 6 GB** on disk via automatic backed mode (≤ 6 GB RAM)
+**What's distinctive:** the programmatic `plot_*` API for reproducible, publication-styled figures (beyond `scanpy.pl` — e.g. the journal-palette style system, cross-dataset panels, and the `scpyviewer-mcp` server so an LLM agent can drive exploration). **Current limitation:** scPyviewer targets scRNA-seq; spatial / multi-omics (as in Vitessce, ShinyCell2) are not yet supported.
+
+### Benchmarks
+
+**Metric (defined):** wall-clock to **build the Plotly figure in Python** (server-side) for each of the six core views, best of three runs; the embedding scatter is sub-sampled to the viewer's `MAX_SCATTER` (200k points) exactly as the app does. **Memory:** peak process **RSS** (`getrusage`), a consistent cross-language metric (not Python-only `tracemalloc`). Reproduce with `./run.sh benchmark`.
+
+**Scalability** (synthetic data, 1,000 genes, 8 GB laptop):
+
+| cells | 6-view render (best) | peak RSS |
+|---:|---:|---:|
+| 10,000 | 0.27 s | 0.7 GB |
+| 100,000 | 0.48 s | 1.6 GB |
+| 500,000 | 1.27 s | 5.5 GB |
+| 1,000,000 | *OOM in-memory on 8 GB* → use `--subsample` | — |
+
+Full-object, in-memory rendering stays interactive to **~500k cells** on an 8 GB laptop. Beyond that, the stratified **subsample** path handles a real **1.33M-cell, 12 GB atlas** at **sub-second** render and **~1.6 GB** RAM (see [Large data](#large-dataset-support-atlases-larger-than-ram)).
+
+> **Note on prior numbers:** earlier drafts mixed `tracemalloc` (Python-only) and RSS, and a toy vs. full dataset, producing inconsistent figures. The table above uses one metric (RSS) and one defined render definition throughout. A like-for-like comparison against Python viewers (cellxgene, Cirrocumulus) — which render in the browser, so timings aren't directly comparable — is noted as future work rather than claimed here.
 
 ---
 

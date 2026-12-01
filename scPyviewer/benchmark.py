@@ -113,6 +113,15 @@ def performance(prepared_path: str) -> dict:
     cur, peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
     res["peak_python_mem_mb"] = round(peak / 1e6, 1)
+    # Also report peak *process* RSS (resident set size) — the consistent,
+    # cross-language metric (tracemalloc only counts Python allocations and
+    # undercounts numpy / h5py buffers).
+    try:
+        import resource
+        res["peak_rss_mb"] = round(
+            resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
+    except Exception:
+        pass
     return res
 
 
