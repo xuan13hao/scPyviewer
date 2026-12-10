@@ -16,7 +16,7 @@ Quick start (programmatic)::
 Launch the interactive viewer with the ``scpyviewer`` console script, or
 ``python -m streamlit run scPyviewer/app.py``.
 """
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 from .api import (  # noqa: E402,F401
     Dataset,
@@ -47,6 +47,9 @@ from .api import (  # noqa: E402,F401
     plot_radar,
     plot_embedding_3d,
     plot_spatial,
+    plot_spatial_genes,
+    plot_spatial_pie,
+    plot_feature_scatter,
     markers_table,
     composition_table,
     metadata_table,
@@ -63,7 +66,8 @@ __all__ = [
     "plot_composition",
     "plot_heatmap", "plot_matrixplot", "plot_stacked_violin",
     "plot_tracksplot", "plot_correlation",
-    "plot_bar", "plot_trend", "plot_radar", "plot_embedding_3d", "plot_spatial",
+    "plot_bar", "plot_trend", "plot_radar", "plot_embedding_3d",
+    "plot_spatial", "plot_spatial_genes", "plot_spatial_pie", "plot_feature_scatter",
     "markers_table", "composition_table", "metadata_table",
     "export_figures", "export_tables",
 ]

@@ -33,6 +33,9 @@ once to style every subsequent figure consistently.
    plot_multigene
    plot_embedding_3d
    plot_spatial
+   plot_spatial_genes
+   plot_spatial_pie
+   plot_feature_scatter
 ```
 
 ## Expression plots

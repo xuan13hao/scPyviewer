@@ -169,6 +169,27 @@ def plot_spatial(path: str, color: str | None = None, gene: str | None = None) -
     return _png(_api.plot_spatial(_load(path), color=color, gene=gene))
 
 
+@mcp.tool()
+def plot_spatial_genes(path: str, genes: list[str]) -> Image:
+    """Grid of spatial plots, one gene (or 'modality:feature') per panel."""
+    return _png(_api.plot_spatial_genes(_load(path), genes))
+
+
+@mcp.tool()
+def plot_spatial_pie(path: str, proportions_key: str = "proportions") -> Image:
+    """Spatial scatter-pie: each spot drawn as a pie of its cell-type proportions
+    (spatial deconvolution). Needs obsm[proportions_key]."""
+    return _png(_api.plot_spatial_pie(_load(path), proportions_key=proportions_key))
+
+
+@mcp.tool()
+def plot_feature_scatter(path: str, x: str, y: str, color: str | None = None) -> Image:
+    """Bivariate feature scatter (flow-cytometry style) of two features x vs y —
+    genes or multi-omics features ('modality:feature'), optionally coloured by a
+    metadata column."""
+    return _png(_api.plot_feature_scatter(_load(path), x, y, color=color))
+
+
 def main() -> None:
     """Console-script entry point: run the stdio MCP server."""
     mcp.run()

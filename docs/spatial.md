@@ -60,6 +60,39 @@ Modalities are read from:
 `dataset_info` (and the MCP server) report `spatial` and the available
 `modalities` so an agent or user knows what can be coloured.
 
+## More spatial & multi-omics figures
+
+Three publication-style figures common in spatial / multi-omics papers:
+
+::::{grid} 2
+:gutter: 3
+
+:::{grid-item}
+```{image} https://raw.githubusercontent.com/xuan13hao/scPyviewer/main/docs/images/spatial_pie.png
+```
+**Scatter-pie** — each spot as a pie of its cell-type proportions (spatial
+deconvolution). `plot_spatial_pie(ds, "proportions")` reads fractions from
+`obsm['proportions']`.
+:::
+:::{grid-item}
+```{image} https://raw.githubusercontent.com/xuan13hao/scPyviewer/main/docs/images/feature_scatter.png
+```
+**Feature scatter** — two features against each other, flow-cytometry style.
+`plot_feature_scatter(ds, "protein:CD4", "protein:CD8", color="region")`.
+:::
+::::
+
+```{image} https://raw.githubusercontent.com/xuan13hao/scPyviewer/main/docs/images/spatial_genes.png
+:width: 85%
+```
+
+**Spatial multi-gene grid** — several genes at tissue coordinates:
+`plot_spatial_genes(ds, ["EPCAM", "PTPRC", "protein:CD8", …])`.
+
+See {func}`~scPyviewer.plot_spatial_pie`,
+{func}`~scPyviewer.plot_feature_scatter`,
+{func}`~scPyviewer.plot_spatial_genes`.
+
 > **Scope:** this is lightweight spatial/multi-omics *visualization*. Deep
 > spatial analysis (neighbourhood enrichment, niches, cell–cell communication)
 > is better served by dedicated tools (squidpy, Vitessce).

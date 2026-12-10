@@ -2362,6 +2362,246 @@ def plot_spatial(
     return fig
 
 
+def _spatial_image(ds: Dataset, library_id, img_key, show_image):
+    """Return (image, scalefactor) for the stored tissue image, or (None, 1.0)."""
+    if not show_image:
+        return None, 1.0
+    sp_uns = ds.adata.uns.get("spatial")
+    if isinstance(sp_uns, dict) and sp_uns:
+        rec = sp_uns.get(library_id or next(iter(sp_uns)), {})
+        imgs = rec.get("images", {}) if isinstance(rec, dict) else {}
+        if img_key in imgs:
+            sf = rec.get("scalefactors", {})
+            return np.asarray(imgs[img_key]), float(sf.get(f"tissue_{img_key}_scalef", 1.0))
+    return None, 1.0
+
+
+def plot_spatial_genes(
+    ds: Dataset,
+    genes: list,
+    library_id: str | None = None,
+    # layout
+    ncol: int = 3,
+    figsize: tuple | None = None,
+    dpi: int = 150,
+    # scatter
+    spot_size: float = 8.0,
+    cmap: str = "viridis",
+    max_genes: int = 12,
+    show_image: bool = False,
+    img_key: str = "hires",
+    img_alpha: float = 0.6,
+    flip_y: bool = True,
+    # typography
+    suptitle: str | None = None,
+    suptitle_fontsize: float = 11,
+    panel_title_fontsize: float = 9,
+    colorbar_fontsize: float = 6,
+    font_family: str | None = None,
+):
+    """Grid of spatial plots — one gene (or ``"modality:feature"``) per panel.
+
+    The spatial analogue of :func:`plot_multigene`: show several genes side by
+    side at their tissue coordinates.
+    """
+    if not io.has_spatial(ds.adata):
+        raise ValueError("this dataset has no obsm['spatial'] coordinates")
+    genes = [g for g in genes if (":" in g) or (g in ds.adata.var_names)][:max_genes]
+    if not genes:
+        raise ValueError("none of the requested features are present")
+    xy = io.spatial_coords(ds.adata)
+    img, scalef = _spatial_image(ds, library_id, img_key, show_image)
+    pts = xy * scalef if img is not None else xy
+    nrow = int(np.ceil(len(genes) / ncol))
+    fs = figsize if figsize is not None else (3.0 * ncol, 2.9 * nrow)
+
+    with _font_ctx(font_family):
+        fig, axes = plt.subplots(nrow, ncol, figsize=fs, dpi=dpi)
+        axes = np.array(axes).reshape(-1)
+        for i, g in enumerate(genes):
+            ax = axes[i]
+            expr = io.feature_vector(ds.adata, g, "lognorm")
+            o = np.argsort(expr)
+            if img is not None:
+                ax.imshow(img, alpha=img_alpha)
+            sc = ax.scatter(pts[o, 0], pts[o, 1], c=expr[o], s=spot_size,
+                            cmap=cmap, linewidths=0, rasterized=True)
+            ax.set_title(g, fontsize=panel_title_fontsize, style="italic")
+            ax.set_aspect("equal"); ax.set_xticks([]); ax.set_yticks([])
+            for s in ax.spines.values():
+                s.set_visible(False)
+            if img is None and flip_y:
+                ax.invert_yaxis()
+            cb = fig.colorbar(sc, ax=ax, fraction=0.046, pad=0.02)
+            cb.ax.tick_params(labelsize=colorbar_fontsize)
+        for j in range(len(genes), len(axes)):
+            axes[j].set_visible(False)
+        fig.suptitle(suptitle or "Spatial gene expression", x=0.02, ha="left",
+                     fontsize=suptitle_fontsize)
+        fig.tight_layout(rect=[0, 0, 1, 0.97])
+    return fig
+
+
+def plot_spatial_pie(
+    ds: Dataset,
+    proportions_key: str = "proportions",
+    library_id: str | None = None,
+    # layout
+    figsize: tuple = (7.0, 6.2),
+    dpi: int = 150,
+    # pie
+    pie_radius: float | None = None,
+    max_spots: int = 800,
+    palette: dict | None = None,
+    edge_width: float = 0.0,
+    # tissue image
+    show_image: bool = True,
+    img_key: str = "hires",
+    img_alpha: float = 1.0,
+    flip_y: bool = True,
+    # typography
+    title: str | None = None,
+    title_fontsize: float = 11,
+    legend_fontsize: float = 7,
+    font_family: str | None = None,
+):
+    """Spatial scatter-pie: each spot drawn as a pie of its cell-type proportions.
+
+    The standard spatial-deconvolution figure. Proportions come from
+    ``adata.obsm[proportions_key]`` — a DataFrame (cell-type columns) or an
+    ndarray with names in ``adata.uns[f'{key}_names']``. For legibility on dense
+    slides, at most ``max_spots`` evenly-subsampled spots are drawn.
+    """
+    from matplotlib.patches import Wedge
+
+    val = ds.adata.obsm.get(proportions_key) if hasattr(ds.adata.obsm, "get") else (
+        ds.adata.obsm[proportions_key] if proportions_key in ds.adata.obsm else None)
+    if val is None:
+        raise ValueError(
+            f"no cell-type proportions in obsm[{proportions_key!r}] — run a "
+            "spatial deconvolution method first")
+    if isinstance(val, pd.DataFrame):
+        names = [str(c) for c in val.columns]; P = np.asarray(val.values, dtype=float)
+    else:
+        names = [str(n) for n in ds.adata.uns.get(f"{proportions_key}_names",
+                                                  range(np.asarray(val).shape[1]))]
+        P = np.asarray(val, dtype=float)
+    if not io.has_spatial(ds.adata):
+        raise ValueError("this dataset has no obsm['spatial'] coordinates")
+    xy = io.spatial_coords(ds.adata)
+    img, scalef = _spatial_image(ds, library_id, img_key, show_image)
+    pts = xy * scalef if img is not None else xy
+
+    n = pts.shape[0]
+    idx = (np.linspace(0, n - 1, max_spots).astype(int) if n > max_spots
+           else np.arange(n))
+    span = float(np.ptp(pts[:, 0]) + np.ptp(pts[:, 1])) / 2
+    radius = pie_radius if pie_radius is not None else span / np.sqrt(len(idx)) * 0.55
+
+    cycle = list(mpl.rcParams["axes.prop_cycle"].by_key().get("color", []))
+    colors = [(palette or {}).get(nm, cycle[i % len(cycle)]) for i, nm in enumerate(names)]
+
+    with _font_ctx(font_family):
+        fig, ax = plt.subplots(figsize=figsize, dpi=dpi)
+        if img is not None:
+            ax.imshow(img, alpha=img_alpha)
+        for i in idx:
+            frac = P[i]
+            tot = frac.sum()
+            if tot <= 0:
+                continue
+            start = 0.0
+            for k, f in enumerate(frac / tot):
+                if f <= 0:
+                    continue
+                end = start + f * 360.0
+                ax.add_patch(Wedge(pts[i], radius, start, end, facecolor=colors[k],
+                                   edgecolor="white" if edge_width else "none",
+                                   linewidth=edge_width))
+                start = end
+        ax.set_xlim(pts[:, 0].min() - radius, pts[:, 0].max() + radius)
+        ax.set_ylim(pts[:, 1].min() - radius, pts[:, 1].max() + radius)
+        ax.set_aspect("equal"); ax.set_xticks([]); ax.set_yticks([])
+        for s in ax.spines.values():
+            s.set_visible(False)
+        if img is None and flip_y:
+            ax.invert_yaxis()
+        from matplotlib.patches import Patch
+        ax.legend(handles=[Patch(facecolor=colors[k], label=nm)
+                           for k, nm in enumerate(names)],
+                  loc="upper left", bbox_to_anchor=(1.01, 1.0), frameon=False,
+                  fontsize=legend_fontsize, title="cell type",
+                  title_fontsize=legend_fontsize + 1)
+        ax.set_title(title or f"Cell-type composition ({len(idx):,} spots)",
+                     fontsize=title_fontsize)
+        fig.tight_layout()
+    return fig
+
+
+def plot_feature_scatter(
+    ds: Dataset,
+    x: str,
+    y: str,
+    color: str | None = None,
+    # layout
+    figsize: tuple = (5.6, 5.0),
+    dpi: int = 150,
+    # scatter
+    point_size: float = 6.0,
+    alpha: float = 0.6,
+    cmap: str = "viridis",
+    # typography
+    title: str | None = None,
+    title_fontsize: float = 11,
+    xlabel: str | None = None,
+    ylabel: str | None = None,
+    xlabel_fontsize: float = 10,
+    ylabel_fontsize: float = 10,
+    tick_fontsize: float = 8,
+    legend_fontsize: float = 7,
+    font_family: str | None = None,
+):
+    """Bivariate feature scatter — two features against each other, flow-cytometry
+    style. ``x`` and ``y`` are genes or multi-omics features (``"modality:feature"``,
+    e.g. ``"protein:CD4"`` vs ``"protein:CD8"``, or a gene vs its protein). Colour
+    by a metadata column to see how populations separate.
+    """
+    xv = io.feature_vector(ds.adata, x, "lognorm")
+    yv = io.feature_vector(ds.adata, y, "lognorm")
+
+    with _font_ctx(font_family):
+        fig, ax = plt.subplots(figsize=figsize, dpi=dpi)
+        if color is not None and ds.adata.obs[color].dtype.name in (
+                "category", "object", "bool"):
+            cmap_dict = io.category_colors(ds.adata, color) or {}
+            grp = ds.adata.obs[color].astype(str).values
+            cats = list(ds.adata.obs[color].astype("category").cat.categories)
+            for i, c in enumerate(cats):
+                m = grp == c
+                ax.scatter(xv[m], yv[m], s=point_size, alpha=alpha,
+                           color=cmap_dict.get(c, f"C{i}"), label=c,
+                           linewidths=0, rasterized=True)
+            ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), frameon=False,
+                      fontsize=legend_fontsize, title=color, markerscale=2,
+                      title_fontsize=legend_fontsize + 1)
+        elif color is not None:
+            cv = ds.adata.obs[color].values.astype(float)
+            sc = ax.scatter(xv, yv, c=cv, s=point_size, alpha=alpha, cmap=cmap,
+                            linewidths=0, rasterized=True)
+            fig.colorbar(sc, ax=ax, fraction=0.046, pad=0.02).set_label(color)
+        else:
+            ax.scatter(xv, yv, s=point_size, alpha=alpha, color="#4A5568",
+                       linewidths=0, rasterized=True)
+        ax.set_xlabel(xlabel or x, fontsize=xlabel_fontsize)
+        ax.set_ylabel(ylabel or y, fontsize=ylabel_fontsize)
+        ax.tick_params(labelsize=tick_fontsize)
+        ax.set_title(title or f"{y} vs {x}", fontsize=title_fontsize)
+        for s in ("top", "right"):
+            ax.spines[s].set_visible(False)
+        fig.tight_layout()
+    return fig
+
+
 # ------------------------------------------------------------------ tables
 def markers_table(
     ds: Dataset,
@@ -2561,7 +2801,7 @@ __all__ = [
     "plot_heatmap", "plot_matrixplot", "plot_stacked_violin",
     "plot_tracksplot", "plot_correlation",
     "plot_bar", "plot_trend", "plot_radar", "plot_embedding_3d",
-    "plot_spatial",
+    "plot_spatial", "plot_spatial_genes", "plot_spatial_pie", "plot_feature_scatter",
     "markers_table", "composition_table", "metadata_table",
     "export_figures", "export_tables",
 ]
