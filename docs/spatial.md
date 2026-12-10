@@ -3,6 +3,21 @@
 scPyviewer has basic support for **spatial transcriptomics** and **multi-omics**
 (CITE-seq / multiome) alongside scRNA-seq.
 
+::::{grid} 2
+:gutter: 3
+
+:::{grid-item}
+```{image} https://raw.githubusercontent.com/xuan13hao/scPyviewer/main/docs/images/spatial_domains.png
+```
+`plot_spatial(ds, color="region")` — spots over the tissue image.
+:::
+:::{grid-item}
+```{image} https://raw.githubusercontent.com/xuan13hao/scPyviewer/main/docs/images/spatial_gene.png
+```
+`plot_spatial(ds, gene="…")` — expression at tissue coordinates.
+:::
+::::
+
 ## Spatial
 
 Any AnnData with spatial coordinates in `obsm['spatial']` (Visium, Slide-seq,
