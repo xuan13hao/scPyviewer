@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scPyviewer"
-version = "0.10.0"
-description = "Python-native interactive viewer and programmatic API for single-cell AnnData (.h5ad) objects"
+version = "0.10.1"
+description = "All-in-one single-cell AnnData toolkit: interactive viewer, publication plotting API, spatial/multi-omics, million-cell handling, and an LLM-agent (MCP) interface"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [{ name = "Xuan Hao", email = "xuanhao@iu.edu" }]
-keywords = ["single-cell", "scRNA-seq", "AnnData", "scanpy", "visualization", "streamlit"]
+keywords = ["single-cell", "scRNA-seq", "AnnData", "scanpy", "visualization", "streamlit", "spatial-transcriptomics", "multi-omics", "MCP", "LLM-agent"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Intended Audience :: Science/Research",

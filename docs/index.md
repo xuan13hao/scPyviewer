@@ -11,9 +11,9 @@ sd_hide_title: true
 
 <h1 align="center">scPyviewer</h1>
 
-<p align="center"><b>A Python-native interactive viewer and publication-quality plotting API for single-cell AnnData.</b></p>
+<p align="center"><b>An all-in-one single-cell toolkit — interactive viewer, publication plotting API, spatial/multi-omics, million-cell handling, and an LLM-agent (MCP) interface — in one <code>pip install</code>.</b></p>
 
-scPyviewer ingests an **AnnData** (`.h5ad`) object directly — no Seurat conversion — and exposes embeddings, gene expression, metadata, and marker/DE tables through both an interactive **Streamlit viewer** and a programmatic **plotting API** that produces publication-ready figures. It scales from a laptop toy dataset to **million-cell atlases larger than RAM**.
+scPyviewer puts the whole single-cell exploration workflow in **one tool**, native to the Python / **AnnData** (`.h5ad`) stack — no Seurat, no glue code. Browse embeddings / expression / markers in an interactive **viewer**; make reproducible **publication-quality figures** (journal palettes) from a script; render **spatial & multi-omics** figures; handle **million-cell atlases larger than RAM**; and let an **LLM agent** drive it over your own local file via the **MCP** server. *One package instead of stitching cellxgene + VIP + scanpy + squidpy + glue.*
 
 ```{code-block} bash
 pip install scPyviewer          # core

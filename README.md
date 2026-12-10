@@ -1,13 +1,20 @@
-# scPyviewer — Python-native interactive viewer for single-cell data
+# scPyviewer — an all-in-one single-cell viewer, plotting API & agent toolkit
 
 [![PyPI version](https://img.shields.io/pypi/v/scPyviewer.svg)](https://pypi.org/project/scPyviewer/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![Docs](https://img.shields.io/badge/docs-live-brightgreen.svg)](https://xuan13hao.github.io/scPyviewer/)
 [![Streamlit](https://img.shields.io/badge/built%20with-Streamlit-FF4B4B.svg)](https://streamlit.io)
 
-**scPyviewer** is a lightweight, browser-based explorer for analyzed single-cell datasets. It ingests an **AnnData** (`.h5ad`) object directly — no Seurat conversion, no notebook — and lets a non-programmer explore embeddings, gene expression, metadata, and marker/DE tables, then share the result with a single command.
+**scPyviewer puts the whole single-cell exploration workflow in one `pip install` and one tool** — native to the Python / **AnnData** (`.h5ad`) stack, no Seurat, no glue code:
 
-Every actively maintained tool in this space (ShinyCell, ScRDAVis, sCIRCLE/scViewer) is built on R Shiny and requires a Seurat object. **scPyviewer fills the Python/scanpy gap**: it stays entirely inside the Python stack that most single-cell analysis already runs in.
+- 🔎 an interactive **viewer** (embeddings, expression, markers/DE, lasso-select → DE, cross-dataset comparison)
+- 🎨 a **publication-quality plotting API** — Matplotlib figures + journal palettes (`figures4papers` / NPG / Lancet …), reproducible from a script
+- 🧬 **spatial & multi-omics** figures (scatter-pie deconvolution, CITE-seq feature scatter, tissue-image overlay, `.h5mu`)
+- 🗻 **million-cell** atlases in low memory (automatic backed mode + stratified subsample)
+- 🤖 an **MCP server** so an LLM agent can drive it over your own local file
+
+**One tool instead of five.** Today you'd stitch cellxgene to browse, cellxgene VIP or scanpy scripts to plot, squidpy for spatial, and glue code to share — each a separate install and data format. scPyviewer covers the common 90% in a single package you launch with one command. (For deep analysis — integration, deconvolution, niche statistics — keep the specialists; scPyviewer visualizes their output.)
 
 ---
 
@@ -49,7 +56,7 @@ Publication figure types beyond the scanpy defaults — grouped comparison bars,
 
 ## Where scPyviewer fits
 
-Several excellent interactive viewers already read AnnData natively and need no Seurat. scPyviewer is **not** the first no-code AnnData browser — rather, it complements these tools with a publication-quality plotting **API**, a **cross-dataset comparison** module, an agent-facing **MCP server**, and a low-memory subsample path. Honest feature comparison:
+Several excellent interactive viewers already read AnnData natively and need no Seurat. scPyviewer is **not** the first no-code AnnData browser — its value is **breadth in one install**. Read **down the scPyviewer column**: no other single tool is ✓ on browsing **and** a publication plotting API **and** cross-dataset comparison **and** spatial/multi-omics **and** an MCP agent interface. That is the all-in-one pitch — one package instead of stitching several. Honest feature comparison:
 
 | | scPyviewer | [cellxgene](https://github.com/chanzuckerberg/cellxgene) | [cellxgene VIP](https://github.com/interactivereport/cellxgene_VIP) | [Cirrocumulus](https://cirrocumulus.readthedocs.io/) | [Vitessce](http://vitessce.io/) | [ShinyCell2](https://github.com/the-ouyang-lab/ShinyCell2) |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
