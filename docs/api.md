@@ -36,6 +36,8 @@ once to style every subsequent figure consistently.
    plot_spatial_genes
    plot_spatial_pie
    plot_feature_scatter
+   plot_coexpression
+   plot_feature_density
 ```
 
 ## Expression plots

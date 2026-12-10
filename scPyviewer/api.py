@@ -2255,6 +2255,7 @@ def plot_spatial(
     spot_size: float = 14.0,
     alpha: float = 0.9,
     cmap: str = "viridis",
+    shape: str = "circle",
     # tissue image
     show_image: bool = True,
     img_key: str = "hires",
@@ -2318,6 +2319,7 @@ def plot_spatial(
             sf = rec.get("scalefactors", {})
             scalef = float(sf.get(f"tissue_{img_key}_scalef", 1.0))
 
+    mk = {"circle": "o", "hex": "H", "square": "s"}.get(shape, "o")
     with _font_ctx(font_family):
         fig, ax = plt.subplots(figsize=figsize, dpi=dpi)
         if img is not None:
@@ -2329,7 +2331,7 @@ def plot_spatial(
         if gene is not None:
             expr = io.feature_vector(ds.adata, gene, "lognorm")
             o = np.argsort(expr)
-            sc = ax.scatter(pts[o, 0], pts[o, 1], c=expr[o], s=spot_size,
+            sc = ax.scatter(pts[o, 0], pts[o, 1], c=expr[o], s=spot_size, marker=mk,
                             cmap=cmap, linewidths=0, alpha=alpha, rasterized=True)
             cb = fig.colorbar(sc, ax=ax, fraction=0.046, pad=0.02)
             cb.set_label(colorbar_label or "expression", fontsize=colorbar_fontsize)
@@ -2343,7 +2345,7 @@ def plot_spatial(
             grp = ds.adata.obs[field].astype(str).values
             for i, c in enumerate(cats):
                 m = grp == c
-                ax.scatter(pts[m, 0], pts[m, 1], s=spot_size, alpha=alpha,
+                ax.scatter(pts[m, 0], pts[m, 1], s=spot_size, alpha=alpha, marker=mk,
                            color=cmap_dict.get(c, f"C{i}"), label=c,
                            linewidths=0, rasterized=True)
             ax.set_title(title or f"{field} (spatial, {ds.n_obs:,} spots)",
@@ -2602,6 +2604,115 @@ def plot_feature_scatter(
     return fig
 
 
+def plot_coexpression(
+    ds: Dataset,
+    feature_x: str,
+    feature_y: str,
+    embedding: str | None = None,
+    on_spatial: bool = False,
+    # layout
+    figsize: tuple = (6.6, 5.6),
+    dpi: int = 150,
+    # scatter
+    point_size: float = 6.0,
+    alpha: float = 0.9,
+    pct: float = 99.0,
+    # typography
+    title: str | None = None,
+    title_fontsize: float = 11,
+    label_fontsize: float = 8,
+    font_family: str | None = None,
+):
+    """Two-feature co-expression on an embedding (or spatial): ``feature_x`` drives
+    red, ``feature_y`` drives green, so co-expressing cells glow yellow — the
+    standard colocalisation figure. Features are genes or ``"modality:feature"``.
+    A 2-D colour key is drawn in the corner.
+    """
+    fx = io.feature_vector(ds.adata, feature_x, "lognorm").astype(float)
+    fy = io.feature_vector(ds.adata, feature_y, "lognorm").astype(float)
+
+    def _norm(v):
+        hi = np.percentile(v, pct) or 1.0
+        return np.clip(v / hi, 0, 1)
+    r, g = _norm(fx), _norm(fy)
+    rgb = np.stack([r, g, np.zeros_like(r)], axis=1)
+
+    if on_spatial and io.has_spatial(ds.adata):
+        xy = io.spatial_coords(ds.adata); where = "spatial"
+    else:
+        key = _resolve_embedding(ds, embedding)
+        xy = io.embedding_2d(ds.adata, key); where = _emb_label(key)
+
+    with _font_ctx(font_family):
+        fig, ax = plt.subplots(figsize=figsize, dpi=dpi)
+        o = (r + g).argsort()                      # draw co-expressing cells on top
+        ax.scatter(xy[o, 0], xy[o, 1], c=rgb[o], s=point_size, alpha=alpha,
+                   linewidths=0, rasterized=True)
+        ax.set_aspect("equal" if on_spatial else "auto")
+        ax.set_xticks([]); ax.set_yticks([])
+        for s in ax.spines.values():
+            s.set_visible(False)
+        if on_spatial:
+            ax.invert_yaxis()
+        ax.set_title(title or f"{feature_x} (red) · {feature_y} (green) — {where}",
+                     fontsize=title_fontsize)
+        # 2-D colour key
+        kx, ky = np.meshgrid(np.linspace(0, 1, 32), np.linspace(0, 1, 32))
+        key_img = np.stack([kx, ky, np.zeros_like(kx)], axis=2)
+        axins = ax.inset_axes([1.02, 0.0, 0.22, 0.22])
+        axins.imshow(key_img, origin="lower")
+        axins.set_xticks([]); axins.set_yticks([])
+        axins.set_xlabel(feature_x, fontsize=label_fontsize)
+        axins.set_ylabel(feature_y, fontsize=label_fontsize)
+        fig.tight_layout()
+    return fig
+
+
+def plot_feature_density(
+    ds: Dataset,
+    x: str,
+    y: str,
+    # layout
+    figsize: tuple = (5.8, 5.0),
+    dpi: int = 150,
+    # density
+    gridsize: int = 45,
+    cmap: str = "viridis",
+    bins: str | None = "log",
+    # typography
+    title: str | None = None,
+    title_fontsize: float = 11,
+    xlabel: str | None = None,
+    ylabel: str | None = None,
+    label_fontsize: float = 10,
+    tick_fontsize: float = 8,
+    colorbar_fontsize: float = 8,
+    font_family: str | None = None,
+):
+    """2-D density of two features (hexbin) — flow-cytometry-style gating that
+    reveals populations hidden by overplotting in a plain scatter. ``x``/``y`` are
+    genes or multi-omics features (``"modality:feature"``).
+    """
+    xv = io.feature_vector(ds.adata, x, "lognorm")
+    yv = io.feature_vector(ds.adata, y, "lognorm")
+    with _font_ctx(font_family):
+        fig, ax = plt.subplots(figsize=figsize, dpi=dpi)
+        hb = ax.hexbin(xv, yv, gridsize=gridsize, cmap=cmap, mincnt=1, bins=bins,
+                       linewidths=0.1)
+        cb = fig.colorbar(hb, ax=ax, fraction=0.046, pad=0.02)
+        cb.set_label("density" + (" (log)" if bins == "log" else ""),
+                     fontsize=colorbar_fontsize)
+        cb.ax.tick_params(labelsize=colorbar_fontsize - 1)
+        ax.set_xlabel(xlabel or x, fontsize=label_fontsize)
+        ax.set_ylabel(ylabel or y, fontsize=label_fontsize)
+        ax.tick_params(labelsize=tick_fontsize)
+        ax.set_title(title or f"{y} vs {x} density", fontsize=title_fontsize)
+        for s in ("top", "right"):
+            ax.spines[s].set_visible(False)
+        fig.tight_layout()
+    return fig
+
+
 # ------------------------------------------------------------------ tables
 def markers_table(
     ds: Dataset,
@@ -2802,6 +2913,7 @@ __all__ = [
     "plot_tracksplot", "plot_correlation",
     "plot_bar", "plot_trend", "plot_radar", "plot_embedding_3d",
     "plot_spatial", "plot_spatial_genes", "plot_spatial_pie", "plot_feature_scatter",
+    "plot_coexpression", "plot_feature_density",
     "markers_table", "composition_table", "metadata_table",
     "export_figures", "export_tables",
 ]

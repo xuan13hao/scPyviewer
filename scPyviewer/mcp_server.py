@@ -190,6 +190,24 @@ def plot_feature_scatter(path: str, x: str, y: str, color: str | None = None) ->
     return _png(_api.plot_feature_scatter(_load(path), x, y, color=color))
 
 
+@mcp.tool()
+def plot_coexpression(path: str, feature_x: str, feature_y: str,
+                      on_spatial: bool = False) -> Image:
+    """Two-feature co-expression on the embedding (or spatial): feature_x=red,
+    feature_y=green, co-expressing cells glow yellow. Features are genes or
+    'modality:feature'."""
+    return _png(_api.plot_coexpression(_load(path), feature_x, feature_y,
+                                       on_spatial=on_spatial))
+
+
+@mcp.tool()
+def plot_feature_density(path: str, x: str, y: str) -> Image:
+    """2-D density (hexbin) of two features — flow-cytometry-style gating that
+    reveals populations hidden by overplotting. Features are genes or
+    'modality:feature'."""
+    return _png(_api.plot_feature_density(_load(path), x, y))
+
+
 def main() -> None:
     """Console-script entry point: run the stdio MCP server."""
     mcp.run()

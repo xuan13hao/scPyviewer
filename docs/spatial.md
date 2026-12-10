@@ -82,16 +82,37 @@ deconvolution). `plot_spatial_pie(ds, "proportions")` reads fractions from
 :::
 ::::
 
+::::{grid} 2
+:gutter: 3
+
+:::{grid-item}
+```{image} https://raw.githubusercontent.com/xuan13hao/scPyviewer/main/docs/images/coexpression.png
+```
+**Co-expression** — two features blended (red / green; co-expression = yellow),
+with a 2-D colour key. `plot_coexpression(ds, "CD4", "CD8", on_spatial=True)`.
+:::
+:::{grid-item}
+```{image} https://raw.githubusercontent.com/xuan13hao/scPyviewer/main/docs/images/feature_density.png
+```
+**Feature density** — 2-D hexbin of two features (flow-cytometry gating).
+`plot_feature_density(ds, "protein:CD4", "protein:CD8")`.
+:::
+::::
+
 ```{image} https://raw.githubusercontent.com/xuan13hao/scPyviewer/main/docs/images/spatial_genes.png
 :width: 85%
 ```
 
 **Spatial multi-gene grid** — several genes at tissue coordinates:
-`plot_spatial_genes(ds, ["EPCAM", "PTPRC", "protein:CD8", …])`.
+`plot_spatial_genes(ds, ["EPCAM", "PTPRC", "protein:CD8", …])`. Spots render as
+circles, **hexagons** (`shape="hex"`, authentic Visium), or squares.
 
-See {func}`~scPyviewer.plot_spatial_pie`,
+See {func}`~scPyviewer.plot_spatial`,
+{func}`~scPyviewer.plot_spatial_pie`,
+{func}`~scPyviewer.plot_spatial_genes`,
 {func}`~scPyviewer.plot_feature_scatter`,
-{func}`~scPyviewer.plot_spatial_genes`.
+{func}`~scPyviewer.plot_coexpression`,
+{func}`~scPyviewer.plot_feature_density`.
 
 > **Scope:** this is lightweight spatial/multi-omics *visualization*. Deep
 > spatial analysis (neighbourhood enrichment, niches, cell–cell communication)
