@@ -46,6 +46,7 @@ from .api import (  # noqa: E402,F401
     plot_trend,
     plot_radar,
     plot_embedding_3d,
+    plot_spatial,
     markers_table,
     composition_table,
     metadata_table,
@@ -62,7 +63,7 @@ __all__ = [
     "plot_composition",
     "plot_heatmap", "plot_matrixplot", "plot_stacked_violin",
     "plot_tracksplot", "plot_correlation",
-    "plot_bar", "plot_trend", "plot_radar", "plot_embedding_3d",
+    "plot_bar", "plot_trend", "plot_radar", "plot_embedding_3d", "plot_spatial",
     "markers_table", "composition_table", "metadata_table",
     "export_figures", "export_tables",
 ]

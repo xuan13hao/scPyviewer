@@ -46,7 +46,9 @@ docs = [
 ]
 # MCP server — drive scPyviewer from an LLM agent (Claude Code / Desktop).
 mcp = ["mcp>=1.2"]
-all = ["streamlit>=1.30", "leidenalg>=0.10", "igraph>=0.11", "openpyxl>=3.1"]
+# Multi-omics: read MuData (.h5mu) with multiple modalities (CITE-seq, multiome).
+multiomics = ["mudata>=0.2"]
+all = ["streamlit>=1.30", "leidenalg>=0.10", "igraph>=0.11", "openpyxl>=3.1", "mudata>=0.2"]
 
 [project.scripts]
 scpyviewer = "scPyviewer._launch:main"

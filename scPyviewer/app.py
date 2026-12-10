@@ -168,6 +168,22 @@ with tab_emb:
         st.caption("Tip: use the **lasso** or **box-select** tool on the plot to "
                    "select cells and see their composition and enriched genes.")
 
+    # Spatial view — shown only for datasets with tissue coordinates.
+    if meta.get("spatial"):
+        st.markdown("---")
+        st.markdown("**Spatial** — spots at tissue coordinates")
+        from . import api as _api
+        _ds = _api.Dataset(adata=view, path=datasets[ds_name], group_key=group_key,
+                           embeddings=embeddings, categorical=cat_fields)
+        sc1, sc2 = st.columns([1, 2])
+        sp_mode = sc1.radio("Colour by", ["Metadata", "Gene"], key="sp_mode")
+        if sp_mode == "Metadata":
+            sp_val = sc2.selectbox("Field", cat_fields, key="sp_field")
+            st.pyplot(_api.plot_spatial(_ds, color=sp_val))
+        else:
+            sp_val = sc2.selectbox("Gene", io.gene_search(view, "")[:200], key="sp_gene")
+            st.pyplot(_api.plot_spatial(_ds, gene=sp_val))
+
 # ============================================================ 2. EXPRESSION
 with tab_expr:
     st.subheader("Gene expression")

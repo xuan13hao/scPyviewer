@@ -2242,6 +2242,126 @@ def plot_embedding_3d(
     return fig
 
 
+# --------------------------------------------------------------- spatial / multi-omics
+def plot_spatial(
+    ds: Dataset,
+    color: str | None = None,
+    gene: str | None = None,
+    library_id: str | None = None,
+    # layout
+    figsize: tuple = (7.0, 6.2),
+    dpi: int = 150,
+    # scatter
+    spot_size: float = 14.0,
+    alpha: float = 0.9,
+    cmap: str = "viridis",
+    # tissue image
+    show_image: bool = True,
+    img_key: str = "hires",
+    img_alpha: float = 1.0,
+    flip_y: bool = True,
+    # labels & legend
+    title: str | None = None,
+    title_fontsize: float = 11,
+    show_legend: bool = True,
+    legend_fontsize: float = 7,
+    colorbar_label: str | None = None,
+    colorbar_fontsize: float = 8,
+    font_family: str | None = None,
+):
+    """Spatial scatter: cells/spots at their tissue coordinates, coloured by a
+    metadata column or a feature, optionally over the H&E tissue image.
+
+    Works on any AnnData with ``obsm['spatial']`` (Visium, Slide-seq, Xenium,
+    MERFISH, …). When ``adata.uns['spatial']`` holds a tissue image it is drawn
+    underneath using the stored scale factor.
+
+    Parameters
+    ----------
+    color : str, optional
+        ``obs`` column (categorical or numeric) to colour by.
+    gene : str, optional
+        Feature whose expression drives the colour — a gene, or a multi-omics
+        feature as ``"modality:feature"`` (e.g. ``"protein:CD3"``).
+    library_id : str, optional
+        Which image/library in ``uns['spatial']`` to use (first if None).
+    spot_size : float
+        Marker size in points².
+    show_image : bool
+        Overlay the stored tissue image if present.
+    img_key : str
+        Image resolution key in ``uns['spatial'][lib]['images']`` (e.g.
+        ``"hires"``/``"lowres"``).
+    img_alpha : float
+        Tissue-image opacity.
+    flip_y : bool
+        Invert the y-axis (tissue coordinate convention) when no image is shown.
+    title, title_fontsize, show_legend, legend_fontsize, colorbar_label,
+    colorbar_fontsize, font_family
+        Standard typography controls.
+    """
+    if not io.has_spatial(ds.adata):
+        raise ValueError(
+            "this dataset has no spatial coordinates (obsm['spatial']); "
+            "plot_spatial needs spatial data (Visium / Slide-seq / Xenium / …)")
+    xy = io.spatial_coords(ds.adata)
+
+    # Resolve a stored tissue image + scale factor, if any.
+    img, scalef = None, 1.0
+    spatial_uns = ds.adata.uns.get("spatial") if show_image else None
+    if isinstance(spatial_uns, dict) and spatial_uns:
+        lib = library_id or next(iter(spatial_uns))
+        rec = spatial_uns.get(lib, {})
+        imgs = rec.get("images", {}) if isinstance(rec, dict) else {}
+        if img_key in imgs:
+            img = np.asarray(imgs[img_key])
+            sf = rec.get("scalefactors", {})
+            scalef = float(sf.get(f"tissue_{img_key}_scalef", 1.0))
+
+    with _font_ctx(font_family):
+        fig, ax = plt.subplots(figsize=figsize, dpi=dpi)
+        if img is not None:
+            ax.imshow(img, alpha=img_alpha)
+            pts = xy * scalef                      # map coords into image pixels
+        else:
+            pts = xy
+
+        if gene is not None:
+            expr = io.feature_vector(ds.adata, gene, "lognorm")
+            o = np.argsort(expr)
+            sc = ax.scatter(pts[o, 0], pts[o, 1], c=expr[o], s=spot_size,
+                            cmap=cmap, linewidths=0, alpha=alpha, rasterized=True)
+            cb = fig.colorbar(sc, ax=ax, fraction=0.046, pad=0.02)
+            cb.set_label(colorbar_label or "expression", fontsize=colorbar_fontsize)
+            cb.ax.tick_params(labelsize=colorbar_fontsize - 1)
+            ax.set_title(title or f"{gene} (spatial)",
+                         fontsize=title_fontsize, style="italic")
+        else:
+            field = color or ds.group_key
+            cats = list(ds.adata.obs[field].astype("category").cat.categories)
+            cmap_dict = io.category_colors(ds.adata, field) or {}
+            grp = ds.adata.obs[field].astype(str).values
+            for i, c in enumerate(cats):
+                m = grp == c
+                ax.scatter(pts[m, 0], pts[m, 1], s=spot_size, alpha=alpha,
+                           color=cmap_dict.get(c, f"C{i}"), label=c,
+                           linewidths=0, rasterized=True)
+            ax.set_title(title or f"{field} (spatial, {ds.n_obs:,} spots)",
+                         fontsize=title_fontsize)
+            if show_legend:
+                ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0),
+                          frameon=False, fontsize=legend_fontsize, markerscale=2)
+
+        ax.set_aspect("equal")
+        ax.set_xticks([]); ax.set_yticks([])
+        for s in ax.spines.values():
+            s.set_visible(False)
+        if img is None and flip_y:
+            ax.invert_yaxis()                      # tissue y-origin is top-left
+        fig.tight_layout()
+    return fig
+
+
 # ------------------------------------------------------------------ tables
 def markers_table(
     ds: Dataset,
@@ -2441,6 +2561,7 @@ __all__ = [
     "plot_heatmap", "plot_matrixplot", "plot_stacked_violin",
     "plot_tracksplot", "plot_correlation",
     "plot_bar", "plot_trend", "plot_radar", "plot_embedding_3d",
+    "plot_spatial",
     "markers_table", "composition_table", "metadata_table",
     "export_figures", "export_tables",
 ]

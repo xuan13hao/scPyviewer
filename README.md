@@ -59,12 +59,12 @@ Several excellent interactive viewers already read AnnData natively and need no 
 | Marker / DE browsing | ✓ | on-the-fly | ✓ | ✓ | ✗ | ✓ |
 | Composition bars | ✓ | ✗ | ✓ | ✓ | ✗ | ✓ |
 | No-code / shareable deployment | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Spatial / multi-omics | ✗ | ✗ | Partial | Partial | **✓** | ✓ |
+| Spatial / multi-omics | Partial | ✗ | Partial | Partial | **✓** | ✓ |
 | **Cross-dataset comparison** | **✓** | ✗ | ✗ | ✗ | ✗ | ✗ |
 | **Publication plotting API** (Matplotlib figs + pandas tables) | **✓** | ✗ | export | ✗ | ✗ | ✗ |
 | **Agent access via MCP server** | **✓** | ✗ | ✗ | ✗ | ✗ | ✗ |
 
-**What's distinctive:** the programmatic `plot_*` API for reproducible, publication-styled figures (beyond `scanpy.pl` — e.g. the journal-palette style system, cross-dataset panels, and the `scpyviewer-mcp` server so an LLM agent can drive exploration). **Current limitation:** scPyviewer targets scRNA-seq; spatial / multi-omics (as in Vitessce, ShinyCell2) are not yet supported.
+**What's distinctive:** the programmatic `plot_*` API for reproducible, publication-styled figures (beyond `scanpy.pl` — e.g. the journal-palette style system, cross-dataset panels, and the `scpyviewer-mcp` server so an LLM agent can drive exploration). **Spatial & multi-omics:** basic support — `plot_spatial` renders spots at tissue coordinates over the H&E image (Visium/Slide-seq/Xenium), and CITE-seq / multiome features (`obsm` modalities, `.h5mu` MuData) can colour any plot via `"modality:feature"` (e.g. `"protein:CD3"`). Deep spatial analysis (neighbourhood/niche, as in Vitessce/squidpy) is out of scope.
 
 ### Benchmarks
 

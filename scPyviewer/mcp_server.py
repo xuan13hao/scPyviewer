@@ -82,6 +82,8 @@ def dataset_info(path: str) -> dict:
         "categorical_fields": meta["schema"]["categorical_obs"],
         "numeric_fields": meta["schema"]["numeric_obs"],
         "has_markers": _io.markers_df(ds.adata) is not None,
+        "spatial": meta.get("spatial", False),
+        "modalities": meta.get("modalities", {}),
     }
 
 
@@ -157,6 +159,14 @@ def plot_composition(path: str, group: str | None = None,
                      split: str | None = None) -> Image:
     """Stacked bar of group composition across a sample/condition column."""
     return _png(_api.plot_composition(_load(path), group=group, split=split))
+
+
+@mcp.tool()
+def plot_spatial(path: str, color: str | None = None, gene: str | None = None) -> Image:
+    """Spatial scatter (cells/spots at tissue coordinates) coloured by a metadata
+    column or a feature — a gene, or a multi-omics feature as 'modality:feature'
+    (e.g. 'protein:CD3'). Needs a dataset with obsm['spatial']."""
+    return _png(_api.plot_spatial(_load(path), color=color, gene=gene))
 
 
 def main() -> None:

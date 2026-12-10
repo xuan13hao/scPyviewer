@@ -117,6 +117,7 @@ interactive
 installation
 tutorial
 styling
+spatial
 large_data
 mcp
 api

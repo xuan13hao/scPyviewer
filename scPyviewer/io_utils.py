@@ -67,6 +67,8 @@ def load_adata(path: str):
     full load if the backed open fails (e.g. null-encoded ``uns`` from older
     scanpy — re-run prepare.py to fix).
     """
+    if path.endswith(".h5mu"):
+        return _load_mudata(path)
     size = os.path.getsize(path)
     if size > _BACKED_THRESHOLD and not _fits_in_ram(size):
         try:
@@ -82,9 +84,73 @@ def load_adata(path: str):
     return sc.read_h5ad(path)
 
 
+def _load_mudata(path: str):
+    """Load a MuData ``.h5mu`` as a single AnnData: the RNA/expression modality
+    becomes the primary object, and every other modality is attached as a
+    feature DataFrame in ``obsm[modality]`` (so ``feature_vector`` can colour by
+    e.g. protein/ATAC). Spatial coordinates carry over if present."""
+    try:
+        import mudata
+    except Exception as e:  # noqa
+        raise ImportError(
+            "reading .h5mu needs MuData — install with `pip install "
+            "'scPyviewer[multiomics]'` (or `pip install mudata`).") from e
+    mdata = mudata.read_h5mu(path)
+    mods = list(mdata.mod.keys())
+    primary = next((m for m in mods
+                    if m.lower() in ("rna", "gex", "gene expression", "expression")),
+                   mods[0])
+    adata = mdata[primary].copy()
+    if "spatial" in getattr(mdata, "obsm", {}) and "spatial" not in adata.obsm:
+        adata.obsm["spatial"] = np.asarray(mdata.obsm["spatial"])
+    for m in mods:
+        if m == primary:
+            continue
+        try:
+            adata.obsm[m] = mdata[m].to_df().reindex(adata.obs_names)
+        except Exception:  # noqa
+            pass
+    return adata
+
+
+def has_spatial(adata) -> bool:
+    """True if the object carries spatial coordinates in ``obsm['spatial']``."""
+    return "spatial" in getattr(adata, "obsm", {})
+
+
+def spatial_coords(adata) -> np.ndarray:
+    """Return the first two spatial dimensions as a dense (n, 2) array."""
+    X = adata.obsm["spatial"]
+    X = X.toarray() if sp.issparse(X) else np.asarray(X)
+    return X[:, :2]
+
+
+def detect_modalities(adata) -> dict[str, list]:
+    """Find secondary-modality feature matrices stored in ``obsm`` (multi-omics).
+
+    Supports CITE-seq / multiome-style data where a second modality (e.g. protein
+    / ADT, or ATAC activity) lives in ``adata.obsm[mod]`` as a DataFrame (columns
+    = feature names) or an ndarray with names in ``adata.uns[f'{mod}_features']``.
+    Returns ``{modality: [feature names]}``. Reserved embedding keys are skipped.
+    """
+    out: dict[str, list] = {}
+    for key, val in getattr(adata, "obsm", {}).items():
+        if key == "spatial" or key.startswith("X_"):
+            continue
+        if isinstance(val, pd.DataFrame):
+            out[key] = [str(c) for c in val.columns]
+        else:
+            names = adata.uns.get(f"{key}_features")
+            arr = np.asarray(val)
+            if names is not None and arr.ndim == 2 and len(names) == arr.shape[1]:
+                out[key] = [str(n) for n in names]
+    return out
+
+
 def get_meta(adata) -> dict[str, Any]:
     """Return the scPyviewer metadata block, reconstructing it if absent so the
     app also works on AnnData objects that were not run through prepare.py."""
+    extra = {"spatial": has_spatial(adata), "modalities": detect_modalities(adata)}
     sv = adata.uns.get("scPyviewer")
     if sv is not None:
         # h5ad round-trips numpy arrays; coerce to plain python
@@ -95,6 +161,7 @@ def get_meta(adata) -> dict[str, Any]:
                 "categorical_obs": list(sv["schema"]["categorical_obs"]),
                 "numeric_obs": list(sv["schema"]["numeric_obs"]),
             },
+            **extra,
         }
     # fallback: infer on the fly
     cats, nums = [], []
@@ -112,7 +179,8 @@ def get_meta(adata) -> dict[str, Any]:
                if c in adata.obs.columns), (cats[0] if cats else None))
     return {"embeddings": sorted(k for k in adata.obsm if k.startswith("X_")),
             "group_key": gk,
-            "schema": {"categorical_obs": cats, "numeric_obs": nums}}
+            "schema": {"categorical_obs": cats, "numeric_obs": nums},
+            **extra}
 
 
 def embedding_2d(adata, key: str) -> np.ndarray:
@@ -188,6 +256,31 @@ def gene_vector(adata, gene: str, layer: str = "lognorm") -> np.ndarray:
         col = np.log1p(col)
 
     return col
+
+
+def feature_vector(adata, name: str, layer: str = "lognorm") -> np.ndarray:
+    """Return a 1-D vector for a gene OR a secondary-modality feature.
+
+    ``name`` is a gene (resolved via :func:`gene_vector`) or a multi-omics feature
+    written as ``"modality:feature"`` (e.g. ``"protein:CD3"``), resolved from
+    ``adata.obsm[modality]`` (a DataFrame, or an ndarray with names in
+    ``adata.uns[f'{modality}_features']``). Lets the viewer colour by CITE-seq
+    protein / ATAC activity alongside gene expression.
+    """
+    if ":" in name:
+        mod, feat = name.split(":", 1)
+        val = adata.obsm.get(mod) if hasattr(adata.obsm, "get") else (
+            adata.obsm[mod] if mod in adata.obsm else None)
+        if val is not None:
+            if isinstance(val, pd.DataFrame):
+                if feat in val.columns:
+                    return np.asarray(val[feat].values, dtype=np.float32)
+            else:
+                names = [str(n) for n in adata.uns.get(f"{mod}_features", [])]
+                if feat in names:
+                    return np.asarray(val)[:, names.index(feat)].astype(np.float32)
+        raise KeyError(f"feature {name!r} not found in modality {mod!r}")
+    return gene_vector(adata, name, layer=layer)
 
 
 def category_colors(adata, field: str) -> dict[str, str] | None:
